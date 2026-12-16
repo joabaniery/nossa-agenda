@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nossa Agenda — Compromissos &amp; Finanças do Casal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .day-cell {
+      min-height: 92px;
+    }
+    @media (max-width: 640px) {
+      .day-cell {
+        min-height: 64px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-rose-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="calendar-heart" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="appTitleDisplay" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">Nossa Agenda</h1>
+            <button id="openSettingsBtn" type="button" title="Personalizar título" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="coupleSubtitle" class="text-xs text-slate-500">Compromissos compartilhados do casal</p>
+        </div>
+      </div>
+
+      <!-- Main Module Switcher (Agenda vs Financeiro) -->
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 order-3 lg:order-2 w-full sm:w-auto justify-center">
+        <button id="tabAgendaBtn" type="button" data-module="agenda" class="module-tab flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Agenda</span>
+        </button>
+        <button id="tabFinanceBtn" type="button" data-module="finance" class="module-tab flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>Financeiro</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 order-2 lg:order-3">
+        <button id="whatsappShareBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="message-square-share" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden sm:inline">Resumo WhatsApp</span>
+          <span class="sm:hidden">WhatsApp</span>
+        </button>
+        <button id="openSyncModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="share-2" class="w-4 h-4 text-indigo-600"></i>
+          <span class="hidden sm:inline">Exportar / Importar</span>
+          <span class="sm:hidden">Backup</span>
+        </button>
+        <button id="newEventBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Novo Compromisso</span>
+        </button>
+        <button id="newTxBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Novo Lançamento</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sample data banner -->
+  <div id="sampleBanner" class="bg-indigo-50 border-b border-indigo-100 px-4 py-2 text-xs sm:text-sm text-indigo-900">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+        <span>Incluímos alguns dados de exemplo para você testar. Você pode editá-los ou limpar tudo para começar do zero.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearSamplesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-medium hover:bg-indigo-100 transition text-xs">
+          Limpar exemplos
+        </button>
+        <button id="dismissBannerBtn" type="button" class="p-1 text-indigo-400 hover:text-indigo-700" title="Fechar aviso">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace: AGENDA MODULE -->
+  <main id="agendaModule" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+    <!-- Toolbar: Navigation + Views + Search/Category -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button id="prevPeriodBtn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Anterior">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <button id="todayBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+          Hoje
+        </button>
+        <button id="nextPeriodBtn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Próximo">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+        <h2 id="currentPeriodLabel" class="text-base sm:text-lg font-bold text-slate-900 ml-1 capitalize">Dezembro de 2026</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
+        <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial">
+          <div class="relative flex-1 sm:w-48">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="searchInput" type="text" placeholder="Buscar compromisso..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50 focus:bg-white transition" />
+          </div>
+          <select id="categoryFilter" class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700">
+            <option value="all">Todas categorias</option>
+            <option value="lazer">Lazer &amp; Casal</option>
+            <option value="casa">Casa &amp; Rotina</option>
+            <option value="saude">Saúde</option>
+            <option value="trabalho">Trabalho</option>
+            <option value="familia">Família</option>
+            <option value="financas">Finanças</option>
+          </select>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button type="button" data-view="month" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition">Mês</button>
+          <button type="button" data-view="week" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition">Semana</button>
+          <button type="button" data-view="list" class="view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition">Lista</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content Layout: General Calendar + Weekly List & Day Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Calendar Main Area -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div id="monthViewContainer">
+          <div class="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div class="py-2.5">Dom</div>
+            <div class="py-2.5">Seg</div>
+            <div class="py-2.5">Ter</div>
+            <div class="py-2.5">Qua</div>
+            <div class="py-2.5">Qui</div>
+            <div class="py-2.5">Sex</div>
+            <div class="py-2.5">Sáb</div>
+          </div>
+          <div id="monthGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-100"></div>
+        </div>
+
+        <div id="weekViewContainer" class="hidden divide-y divide-slate-100"></div>
+        <div id="listViewContainer" class="hidden p-4 space-y-3"></div>
+      </section>
+
+      <!-- Side Panel: Weekly List + Selected Day + Summary -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <p class="text-xs font-medium text-indigo-600 uppercase tracking-wider">Visão rápida</p>
+              <h3 class="text-base font-bold text-slate-900">Compromissos da Semana</h3>
+              <p id="weekRangeLabel" class="text-[11px] text-slate-400 mt-0.5"></p>
+            </div>
+            <span id="weekCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">0</span>
+          </div>
+          <div id="weeklyListContainer" class="mt-3 space-y-2 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Dia selecionado</p>
+              <h3 id="selectedDayTitle" class="text-base font-bold text-slate-900 capitalize">16 de dezembro</h3>
+            </div>
+            <button id="addForSelectedDayBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Adicionar</span>
+            </button>
+          </div>
+          <div id="selectedDayList" class="mt-3 space-y-2.5 max-h-64 overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+            <span>Resumo do Mês</span>
+          </h3>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-2.5">
+              <p id="statTotalCount" class="text-lg font-bold text-indigo-700">0</p>
+              <p class="text-[11px] font-medium text-indigo-600">Total</p>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-100 p-2.5">
+              <p id="statPendingCount" class="text-lg font-bold text-amber-700">0</p>
+              <p class="text-[11px] font-medium text-amber-600">Pendentes</p>
+            </div>
+            <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-2.5">
+              <p id="statDoneCount" class="text-lg font-bold text-emerald-700">0</p>
+              <p class="text-[11px] font-medium text-emerald-600">Concluídos</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Main Workspace: FINANCE MODULE -->
+  <main id="financeModule" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+    <!-- Finance Toolbar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button id="finPrevMonthBtn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Mês anterior">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <button id="finCurrentMonthBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+          Mês Atual
+        </button>
+        <button id="finNextMonthBtn" type="button" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Próximo mês">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+        <h2 id="finPeriodLabel" class="text-base sm:text-lg font-bold text-slate-900 ml-1 capitalize">Dezembro de 2026</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button type="button" data-fintype="all" class="fin-type-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition">Todos</button>
+          <button type="button" data-fintype="income" class="fin-type-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition">Entradas</button>
+          <button type="button" data-fintype="expense" class="fin-type-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition">Saídas</button>
+          <button type="button" data-fintype="pending" class="fin-type-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition">Pendentes</button>
+        </div>
+        <select id="finCategoryFilter" class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-700">
+          <option value="all">Todas categorias</option>
+          <option value="moradia">Moradia</option>
+          <option value="alimentacao">Alimentação</option>
+          <option value="contas">Contas Fixas</option>
+          <option value="transporte">Transporte</option>
+          <option value="saude">Saúde</option>
+          <option value="lazer">Lazer</option>
+          <option value="renda">Renda / Salário</option>
+          <option value="outros">Outros</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Finance KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Entradas</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="finTotalIncome" class="mt-2 text-xl sm:text-2xl font-bold text-emerald-700">R$ 0,00</p>
+        <p id="finIncomeSub" class="text-xs text-slate-400 mt-0.5">0 lançamento(s)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saídas</span>
+          <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="finTotalExpense" class="mt-2 text-xl sm:text-2xl font-bold text-rose-700">R$ 0,00</p>
+        <p id="finExpenseSub" class="text-xs text-slate-400 mt-0.5">0 lançamento(s)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo do Mês</span>
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="scale" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="finBalance" class="mt-2 text-xl sm:text-2xl font-bold text-slate-900">R$ 0,00</p>
+        <p id="finBalanceSub" class="text-xs text-slate-400 mt-0.5">Entradas − Saídas</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Contas Pendentes</span>
+          <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="finPendingTotal" class="mt-2 text-xl sm:text-2xl font-bold text-amber-700">R$ 0,00</p>
+        <p id="finPendingSub" class="text-xs text-slate-400 mt-0.5">0 conta(s) a pagar</p>
+      </div>
+    </section>
+
+    <!-- Next Month Commitment Banner / Card -->
+    <section class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>Previsão do Próximo Mês (<span id="nextMonthNameLabel" class="capitalize">Janeiro 2027</span>)</span>
+        </div>
+        <p class="text-sm text-slate-200">
+          Dívidas e parcelas já lançadas: <strong id="nextMonthDebtValue" class="text-rose-300">R$ 0,00</strong>
+          <span class="mx-1.5 text-slate-500">|</span>
+          Receitas previstas: <strong id="nextMonthIncomeValue" class="text-emerald-300">R$ 0,00</strong>
+        </p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Saldo livre previsto</p>
+          <p id="nextMonthFreeValue" class="text-lg sm:text-xl font-bold text-emerald-400">R$ 0,00</p>
+        </div>
+        <button id="goNextMonthBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition border border-white/15">
+          Ver mês seguinte →
+        </button>
+      </div>
+    </section>
+
+    <!-- Finance Content: Transactions List + Category Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <h3 class="text-base font-bold text-slate-900">Lançamentos do Mês</h3>
+          <div class="relative w-full sm:w-56">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="finSearchInput" type="text" placeholder="Buscar lançamento..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 focus:bg-white transition" />
+          </div>
+        </div>
+        <div id="finTransactionsList" class="space-y-2"></div>
+      </section>
+
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
+          <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i>
+          <span>Gastos por Categoria</span>
+        </h3>
+        <div id="finCategoryBreakdown" class="space-y-3"></div>
+      </aside>
+    </div>
+
+    <!-- 6-Month Comparative Report & Projection -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i>
+            <span>Relatório Comparativo &amp; Projeção (6 meses)</span>
+          </h3>
+          <p class="text-xs text-slate-500">Compare suas receitas com as dívidas futuras e parcelas já comprometidas em cada mês.</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-[11px] uppercase tracking-wider">
+              <th class="py-2 pr-3 font-semibold">Mês</th>
+              <th class="py-2 px-3 font-semibold">Receitas</th>
+              <th class="py-2 px-3 font-semibold">Dívidas / Saídas</th>
+              <th class="py-2 px-3 font-semibold">Saldo Previsto</th>
+              <th class="py-2 pl-3 font-semibold">Comprometido</th>
+            </tr>
+          </thead>
+          <tbody id="finProjectionBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Create / Edit Event -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="eventModalTitle" class="text-base font-bold text-slate-900">Novo Compromisso</h3>
+        <button id="closeEventModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="eventForm" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto scrollbar-thin">
+        <input type="hidden" id="eventIdInput" />
+        <div id="eventFormError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-xs font-medium"></div>
+
+        <div>
+          <label for="eventTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Título do compromisso *</label>
+          <input id="eventTitleInput" type="text" required placeholder="Ex.: Consulta médica, Jantar, Mercado..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="eventDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
+            <input id="eventDateInput" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input id="eventAllDayInput" type="checkbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>Dia inteiro</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="timeFieldsRow" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="eventStartTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Início</label>
+            <input id="eventStartTimeInput" type="time" value="09:00" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="eventEndTimeInput" class="block text-xs font-semibold text-slate-700 mb-1">Fim (opcional)</label>
+            <input id="eventEndTimeInput" type="time" value="10:00" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="eventCategoryInput" class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+          <select id="eventCategoryInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="lazer">Lazer &amp; Casal</option>
+            <option value="casa">Casa &amp; Rotina</option>
+            <option value="saude">Saúde</option>
+            <option value="trabalho">Trabalho</option>
+            <option value="familia">Família</option>
+            <option value="financas">Finanças</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="eventLocationInput" class="block text-xs font-semibold text-slate-700 mb-1">Local ou link (opcional)</label>
+          <input id="eventLocationInput" type="text" placeholder="Ex.: Clínica São Lucas, Restaurante..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="eventNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">Observações (opcional)</label>
+          <textarea id="eventNotesInput" rows="2" placeholder="Lembretes, documentos para levar..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button id="deleteEventBtn" type="button" class="hidden px-3 py-2 text-xs font-semibold rounded-xl text-rose-600 hover:bg-rose-50 transition">
+              Excluir
+            </button>
+            <button id="exportSingleIcsBtn" type="button" class="hidden px-3 py-2 text-xs font-semibold rounded-xl text-indigo-600 hover:bg-indigo-50 transition">
+              Baixar .ics
+            </button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelEventModalBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+              Salvar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Financial Transaction -->
+  <div id="txModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-bold text-slate-900">Novo Lançamento</h3>
+        <button id="closeTxModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="txForm" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto scrollbar-thin">
+        <input type="hidden" id="txIdInput" />
+        <div id="txFormError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-xs font-medium"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="txType" value="expense" checked class="peer sr-only" />
+            <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-300 peer-checked:text-rose-700 transition">
+              Saída (Dívida/Despesa)
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="txType" value="income" class="peer sr-only" />
+            <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-300 peer-checked:text-emerald-700 transition">
+              Entrada (Receita)
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label for="txTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Descrição *</label>
+          <input id="txTitleInput" type="text" required placeholder="Ex.: Cartão de crédito, Aluguel, Salário..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="txAmountInput" class="block text-xs font-semibold text-slate-700 mb-1">Valor da parcela / mês (R$) *</label>
+            <input id="txAmountInput" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="txDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Data inicial / vencimento *</label>
+            <input id="txDateInput" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div id="txRecurrenceRow" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="txRepeatInput" class="block text-xs font-semibold text-slate-700 mb-1">Repetição</label>
+            <select id="txRepeatInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="single">Lançamento único</option>
+              <option value="installments">Parcelado (futuros meses)</option>
+              <option value="monthly">Fixo mensal (12 meses)</option>
+            </select>
+          </div>
+          <div id="txInstallmentsWrap" class="hidden">
+            <label for="txInstallmentsCount" class="block text-xs font-semibold text-slate-700 mb-1">Nº de parcelas</label>
+            <input id="txInstallmentsCount" type="number" min="2" max="36" value="3" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="txCategoryInput" class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+            <select id="txCategoryInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="moradia">Moradia</option>
+              <option value="alimentacao">Alimentação</option>
+              <option value="contas">Contas Fixas</option>
+              <option value="transporte">Transporte</option>
+              <option value="saude">Saúde</option>
+              <option value="lazer">Lazer</option>
+              <option value="renda">Renda / Salário</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input id="txPaidInput" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>Já pago / recebido</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button id="deleteTxBtn" type="button" class="hidden px-3 py-2 text-xs font-semibold rounded-xl text-rose-600 hover:bg-rose-50 transition">
+            Excluir
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelTxModalBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+              Salvar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Personalization Settings -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Personalizar Agenda</h3>
+        <button id="closeSettingsModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="settingsForm" class="p-5 space-y-4">
+        <div>
+          <label for="settingTitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Título da agenda</label>
+          <input id="settingTitleInput" type="text" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="settingSubtitleInput" class="block text-xs font-semibold text-slate-700 mb-1">Subtítulo</label>
+          <input id="settingSubtitleInput" type="text" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelSettingsBtn" type="button" class="px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Aplicar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Share / Export / Import -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Compartilhar &amp; Sincronizar</h3>
+        <button id="closeSyncModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-600">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+          <p class="font-semibold text-slate-900 flex items-center gap-2">
+            <i data-lucide="calendar-plus" class="w-4 h-4 text-indigo-600"></i>
+            <span>Enviar para Google Agenda / Apple (.ics)</span>
+          </p>
+          <p class="text-xs text-slate-500">Baixe todos os compromissos em formato universal <code>.ics</code> para importar no celular dos dois.</p>
+          <button id="exportAllIcsBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-indigo-600 text-white font-semibold text-xs hover:bg-indigo-700 transition">
+            Baixar arquivo .ics completo
+          </button>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+          <p class="font-semibold text-slate-900 flex items-center gap-2">
+            <i data-lucide="arrow-left-right" class="w-4 h-4 text-emerald-600"></i>
+            <span>Trocar backup completo (.json)</span>
+          </p>
+          <p class="text-xs text-slate-500">Exporte compromissos e finanças para enviar pelo WhatsApp ou importe um arquivo recebido.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportJsonBtn" type="button" class="py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-100 transition">
+              Exportar .json
+            </button>
+            <label class="py-2 px-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold text-xs hover:bg-indigo-100 transition text-center cursor-pointer">
+              Importar .json
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMessage">Salvo com sucesso!</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'nossa_agenda_casal_v2';
+      const FINANCE_KEY = 'nossa_agenda_financas_v1';
+      const SETTINGS_KEY = 'nossa_agenda_settings_v2';
+      const TODAY_ISO = '2026-12-16';
+
+      const CATEGORY_LABELS = {
+        lazer: 'Lazer & Casal',
+        casa: 'Casa & Rotina',
+        saude: 'Saúde',
+        trabalho: 'Trabalho',
+        familia: 'Família',
+        financas: 'Finanças'
+      };
+
+      const CATEGORY_STYLES = {
+        lazer: { pill: 'bg-rose-50 text-rose-800 border-rose-200', border: 'border-l-rose-500', badge: 'bg-rose-50 text-rose-700' },
+        casa: { pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', border: 'border-l-emerald-500', badge: 'bg-emerald-50 text-emerald-700' },
+        saude: { pill: 'bg-sky-50 text-sky-800 border-sky-200', border: 'border-l-sky-500', badge: 'bg-sky-50 text-sky-700' },
+        trabalho: { pill: 'bg-slate-100 text-slate-800 border-slate-200', border: 'border-l-slate-500', badge: 'bg-slate-100 text-slate-700' },
+        familia: { pill: 'bg-amber-50 text-amber-800 border-amber-200', border: 'border-l-amber-500', badge: 'bg-amber-50 text-amber-700' },
+        financas: { pill: 'bg-indigo-50 text-indigo-800 border-indigo-200', border: 'border-l-indigo-500', badge: 'bg-indigo-50 text-indigo-700' }
+      };
+
+      const FIN_CATEGORY_LABELS = {
+        moradia: 'Moradia',
+        alimentacao: 'Alimentação',
+        contas: 'Contas Fixas',
+        transporte: 'Transporte',
+        saude: 'Saúde',
+        lazer: 'Lazer',
+        renda: 'Renda / Salário',
+        outros: 'Outros'
+      };
+
+      const FIN_CATEGORY_COLORS = {
+        moradia: 'bg-indigo-500',
+        alimentacao: 'bg-emerald-500',
+        contas: 'bg-amber-500',
+        transporte: 'bg-sky-500',
+        saude: 'bg-rose-500',
+        lazer: 'bg-purple-500',
+        renda: 'bg-teal-500',
+        outros: 'bg-slate-500'
+      };
+
+      const DEFAULT_SETTINGS = {
+        title: 'Nossa Agenda',
+        subtitle: 'Compromissos compartilhados do casal',
+        bannerDismissed: false
+      };
+
+      const SAMPLE_EVENTS = [
+        { id: 'evt-1', title: 'Compras do mercado', date: '2026-12-16', allDay: false, startTime: '18:30', endTime: '19:30', category: 'casa', location: 'Supermercado', notes: 'Levar lista da semana e sacolas retornáveis.', completed: false, isSample: true },
+        { id: 'evt-2', title: 'Consulta médica de rotina', date: '2026-12-17', allDay: false, startTime: '10:00', endTime: '11:00', category: 'saude', location: 'Clínica Central', notes: 'Levar exames anteriores.', completed: false, isSample: true },
+        { id: 'evt-3', title: 'Jantar de sexta-feira', date: '2026-12-18', allDay: false, startTime: '20:00', endTime: '22:30', category: 'lazer', location: 'Restaurante favorito', notes: 'Reserva confirmada para 2 pessoas.', completed: false, isSample: true },
+        { id: 'evt-4', title: 'Planejamento de fim de ano', date: '2026-12-21', allDay: false, startTime: '19:00', endTime: '20:00', category: 'familia', location: 'Em casa', notes: 'Definir compras e horários das festas.', completed: false, isSample: true },
+        { id: 'evt-5', title: 'Almoço de Natal em família', date: '2026-12-25', allDay: true, startTime: '', endTime: '', category: 'familia', location: 'Casa dos pais', notes: 'Levar a sobremesa combinada.', completed: false, isSample: true },
+        { id: 'evt-6', title: 'Revisão das contas do mês', date: '2026-12-28', allDay: false, startTime: '19:30', endTime: '20:15', category: 'financas', location: 'Em casa', notes: 'Planejar orçamento de janeiro.', completed: false, isSample: true }
+      ];
+
+      const SAMPLE_TRANSACTIONS = [
+        { id: 'tx-1', type: 'income', title: 'Renda mensal combinada', amount: 8500.00, date: '2026-12-05', category: 'renda', paid: true, isSample: true },
+        { id: 'tx-2', type: 'expense', title: 'Aluguel / Condomínio', amount: 2200.00, date: '2026-12-10', category: 'moradia', paid: true, isSample: true },
+        { id: 'tx-3', type: 'expense', title: 'Supermercado do mês', amount: 1150.00, date: '2026-12-14', category: 'alimentacao', paid: true, isSample: true },
+        { id: 'tx-4', type: 'expense', title: 'Energia e Internet', amount: 380.00, date: '2026-12-20', category: 'contas', paid: false, isSample: true },
+        { id: 'tx-5', type: 'expense', title: 'Cartão (Parcela 1/3)', amount: 650.00, date: '2026-12-22', category: 'outros', paid: false, isSample: true },
+        { id: 'tx-6', type: 'income', title: 'Renda mensal prevista', amount: 8500.00, date: '2027-01-05', category: 'renda', paid: false, isSample: true },
+        { id: 'tx-7', type: 'expense', title: 'Aluguel / Condomínio', amount: 2200.00, date: '2027-01-10', category: 'moradia', paid: false, isSample: true },
+        { id: 'tx-8', type: 'expense', title: 'Cartão (Parcela 2/3)', amount: 650.00, date: '2027-01-22', category: 'outros', paid: false, isSample: true },
+        { id: 'tx-9', type: 'expense', title: 'Cartão (Parcela 3/3)', amount: 650.00, date: '2027-02-22', category: 'outros', paid: false, isSample: true }
+      ];
+
+      let state = {
+        activeModule: 'agenda',
+        events: [],
+        transactions: [],
+        settings: { ...DEFAULT_SETTINGS },
+        currentView: 'month',
+        cursorDate: TODAY_ISO,
+        selectedDate: TODAY_ISO,
+        categoryFilter: 'all',
+        searchQuery: '',
+        editingEventId: null,
+        finCursorMonth: TODAY_ISO.slice(0, 7),
+        finTypeFilter: 'all',
+        finCategoryFilter: 'all',
+        finSearchQuery: '',
+        editingTxId: null
+      };
+
+      function loadState() {
+        try {
+          const rawEventsV2 = localStorage.getItem(STORAGE_KEY);
+          const rawEventsV1 = localStorage.getItem('nossa_agenda_casal_v1');
+          if (rawEventsV2) {
+            state.events = JSON.parse(rawEventsV2);
+            const hasOnlySamples = state.events.every(e => e.isSample);
+            if (hasOnlySamples && rawEventsV1) {
+              const v1Events = JSON.parse(rawEventsV1).filter(e => !e.isSample);
+              if (v1Events.length > 0) {
+                state.events = v1Events;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+              }
+            }
+          } else if (rawEventsV1) {
+            state.events = JSON.parse(rawEventsV1);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+          } else {
+            state.events = SAMPLE_EVENTS.map(e => ({ ...e }));
+          }
+
+          const rawTx = localStorage.getItem(FINANCE_KEY);
+          state.transactions = rawTx ? JSON.parse(rawTx) : SAMPLE_TRANSACTIONS.map(t => ({ ...t }));
+
+          const rawSettings = localStorage.getItem(SETTINGS_KEY);
+          if (rawSettings) state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawSettings) };
+        } catch (err) {
+          state.events = SAMPLE_EVENTS.map(e => ({ ...e }));
+          state.transactions = SAMPLE_TRANSACTIONS.map(t => ({ ...t }));
+          state.settings = { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveEvents() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events)); } catch (e) {} }
+      function saveTransactions() { try { localStorage.setItem(FINANCE_KEY, JSON.stringify(state.transactions)); } catch (e) {} }
+      function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {} }
+
+      function parseISO(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function toISO(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDays(iso, delta) {
+        const d = parseISO(iso);
+        d.setDate(d.getDate() + delta);
+        return toISO(d);
+      }
+
+      function addMonthsToDate(iso, monthsToAdd) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const target = new Date(y, m - 1 + monthsToAdd, 1);
+        const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        target.setDate(Math.min(d, lastDay));
+        return toISO(target);
+      }
+
+      function shiftMonthString(ym, delta) {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function getWeekBounds(iso) {
+        const d = parseISO(iso);
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+        return { startIso: toISO(start), endIso: toISO(end), start, end };
+      }
+
+      function formatMonthYear(iso) {
+        const d = parseISO(iso.length === 7 ? `${iso}-01` : iso);
+        return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      }
+
+      function formatFullDate(iso) {
+        const d = parseISO(iso);
+        return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+
+      function formatShortDay(iso) {
+        const d = parseISO(iso);
+        return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+      }
+
+      function formatBRL(val) {
+        return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2800);
+      }
+
+      function getFilteredEvents() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.events
+          .filter(ev => {
+            if (state.categoryFilter !== 'all' && ev.category !== state.categoryFilter) return false;
+            if (q) {
+              const hay = `${ev.title} ${ev.location || ''} ${ev.notes || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            if (a.allDay && !b.allDay) return -1;
+            if (!a.allDay && b.allDay) return 1;
+            return (a.startTime || '').localeCompare(b.startTime || '');
+          });
+      }
+
+      function renderSettingsUI() {
+        document.getElementById('appTitleDisplay').textContent = state.settings.title;
+        document.getElementById('coupleSubtitle').textContent = state.settings.subtitle;
+
+        const hasSamples = state.events.some(e => e.isSample) || state.transactions.some(t => t.isSample);
+        const banner = document.getElementById('sampleBanner');
+        if (state.settings.bannerDismissed || !hasSamples) {
+          banner.classList.add('hidden');
+        } else {
+          banner.classList.remove('hidden');
+        }
+      }
+
+      function renderModuleTabs() {
+        const isAgenda = state.activeModule === 'agenda';
+        document.getElementById('agendaModule').classList.toggle('hidden', !isAgenda);
+        document.getElementById('financeModule').classList.toggle('hidden', isAgenda);
+        document.getElementById('newEventBtn').classList.toggle('hidden', !isAgenda);
+        document.getElementById('newTxBtn').classList.toggle('hidden', isAgenda);
+
+        document.querySelectorAll('.module-tab').forEach(btn => {
+          const active = btn.dataset.module === state.activeModule;
+          btn.className = active
+            ? 'module-tab flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-xs transition'
+            : 'module-tab flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function renderToolbar() {
+        document.getElementById('currentPeriodLabel').textContent = formatMonthYear(state.cursorDate);
+        document.querySelectorAll('.view-tab').forEach(btn => {
+          const active = btn.dataset.view === state.currentView;
+          btn.className = active
+            ? 'view-tab px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-xs transition'
+            : 'view-tab px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function renderMonthView(filteredEvents) {
+        const grid = document.getElementById('monthGrid');
+        const cursor = parseISO(state.cursorDate);
+        const year = cursor.getFullYear();
+        const month = cursor.getMonth();
+
+        const firstOfMonth = new Date(year, month, 1);
+        const startDate = new Date(year, month, 1 - firstOfMonth.getDay());
+
+        const eventsByDate = {};
+        filteredEvents.forEach(ev => {
+          if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+          eventsByDate[ev.date].push(ev);
+        });
+
+        let html = '';
+        for (let i = 0; i < 42; i++) {
+          const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+          const iso = toISO(cellDate);
+          const isCurrentMonth = cellDate.getMonth() === month;
+          const isToday = iso === TODAY_ISO;
+          const isSelected = iso === state.selectedDate;
+          const dayEvents = eventsByDate[iso] || [];
+
+          const cellBg = isSelected
+            ? 'bg-indigo-50/70 ring-2 ring-inset ring-indigo-500'
+            : isCurrentMonth ? 'bg-white hover:bg-slate-50/80' : 'bg-slate-50/60 text-slate-400';
+
+          const dayNumClass = isToday
+            ? 'w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs'
+            : `text-xs font-semibold ${isCurrentMonth ? 'text-slate-700' : 'text-slate-400'}`;
+
+          const visibleEvents = dayEvents.slice(0, 3);
+          const extraCount = dayEvents.length - visibleEvents.length;
+
+          const pillsHtml = visibleEvents.map(ev => {
+            const st = CATEGORY_STYLES[ev.category] || CATEGORY_STYLES.financas;
+            const timePrefix = ev.allDay ? '' : `${ev.startTime} `;
+            const lineThrough = ev.completed ? 'line-through opacity-60' : '';
+            return `
+              <button type="button" data-event-id="${ev.id}" class="event-pill w-full text-left px-1.5 py-0.5 rounded-md border text-[11px] font-medium truncate ${st.pill} ${lineThrough}">
+                ${escapeHtml(timePrefix + ev.title)}
+              </button>
+            `;
+          }).join('');
+
+          const moreHtml = extraCount > 0
+            ? `<div class="text-[10px] font-semibold text-slate-500 pl-1">+${extraCount} mais</div>`
+            : '';
+
+          html += `
+            <div data-date="${iso}" class="day-cell p-1.5 sm:p-2 cursor-pointer transition flex flex-col gap-1 ${cellBg}">
+              <div class="flex items-center justify-between">
+                <span class="${dayNumClass}">${cellDate.getDate()}</span>
+              </div>
+              <div class="space-y-1 overflow-hidden">
+                ${pillsHtml}
+                ${moreHtml}
+              </div>
+            </div>
+          `;
+        }
+
+        grid.innerHTML = html;
+      }
+
+      function renderWeekView(filteredEvents) {
+        const container = document.getElementById('weekViewContainer');
+        const cursor = parseISO(state.cursorDate);
+        const startOfWeek = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - cursor.getDay());
+
+        let html = '';
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i);
+          const iso = toISO(d);
+          const isToday = iso === TODAY_ISO;
+          const isSelected = iso === state.selectedDate;
+          const dayEvents = filteredEvents.filter(e => e.date === iso);
+          const label = d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+          html += `
+            <div data-date="${iso}" class="week-row p-3 sm:p-4 cursor-pointer transition ${isSelected ? 'bg-indigo-50/50' : 'hover:bg-slate-50'}">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold capitalize ${isToday ? 'text-indigo-600' : 'text-slate-900'}">${escapeHtml(label)}</span>
+                  ${isToday ? '<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-700">Hoje</span>' : ''}
+                </div>
+                <button type="button" data-add-date="${iso}" class="quick-add-btn text-xs font-medium text-indigo-600 hover:text-indigo-800">+ Adicionar</button>
+              </div>
+              ${dayEvents.length === 0
+                ? '<p class="text-xs text-slate-400">Nenhum compromisso agendado.</p>'
+                : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayEvents.map(ev => renderEventCardHTML(ev)).join('')}</div>`
+              }
+            </div>
+          `;
+        }
+        container.innerHTML = html;
+      }
+
+      function renderListView(filteredEvents) {
+        const container = document.getElementById('listViewContainer');
+        if (filteredEvents.length === 0) {
+          container.innerHTML = `<div class="text-center py-12 text-slate-400"><p class="text-sm font-medium">Nenhum compromisso encontrado com os filtros atuais.</p></div>`;
+          return;
+        }
+        const grouped = {};
+        filteredEvents.forEach(ev => {
+          if (!grouped[ev.date]) grouped[ev.date] = [];
+          grouped[ev.date].push(ev);
+        });
+        container.innerHTML = Object.keys(grouped).sort().map(dateIso => `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 capitalize pt-2">${escapeHtml(formatFullDate(dateIso))}</h4>
+            <div class="space-y-2">${grouped[dateIso].map(ev => renderEventCardHTML(ev)).join('')}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderEventCardHTML(ev, showDate = false) {
+        const st = CATEGORY_STYLES[ev.category] || CATEGORY_STYLES.financas;
+        const timeStr = ev.allDay ? 'Dia inteiro' : (ev.endTime ? `${ev.startTime} – ${ev.endTime}` : ev.startTime);
+        const catLabel = CATEGORY_LABELS[ev.category] || 'Geral';
+
+        return `
+          <div data-event-id="${ev.id}" class="event-card group rounded-xl border border-slate-200 border-l-4 ${st.border} bg-white p-3 hover:shadow-sm transition cursor-pointer ${ev.completed ? 'opacity-65' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" data-toggle-id="${ev.id}" ${ev.completed ? 'checked' : ''} class="toggle-complete w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" title="Marcar como concluído" />
+                  <p class="text-sm font-semibold text-slate-900 truncate ${ev.completed ? 'line-through' : ''}">${escapeHtml(ev.title)}</p>
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 pl-6">
+                  ${showDate ? `<span class="font-semibold text-indigo-700 capitalize">${escapeHtml(formatShortDay(ev.date))}</span>` : ''}
+                  <span>${escapeHtml(timeStr)}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-medium ${st.badge}">${escapeHtml(catLabel)}</span>
+                  ${ev.location ? `<span class="truncate max-w-[160px]">📍 ${escapeHtml(ev.location)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSidePanel(filteredEvents) {
+        const { startIso, endIso, start, end } = getWeekBounds(state.selectedDate);
+        const startLbl = start.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+        const endLbl = end.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+        document.getElementById('weekRangeLabel').textContent = `${startLbl} – ${endLbl}`;
+
+        const weekEvents = filteredEvents.filter(e => e.date >= startIso && e.date <= endIso);
+        document.getElementById('weekCountBadge').textContent = weekEvents.length;
+
+        const weeklyEl = document.getElementById('weeklyListContainer');
+        weeklyEl.innerHTML = weekEvents.length === 0
+          ? `<div class="text-center py-6 text-slate-400 text-xs">Nenhum compromisso nesta semana.</div>`
+          : weekEvents.map(ev => renderEventCardHTML(ev, true)).join('');
+
+        document.getElementById('selectedDayTitle').textContent = formatFullDate(state.selectedDate);
+        const dayEvents = filteredEvents.filter(e => e.date === state.selectedDate);
+        const listEl = document.getElementById('selectedDayList');
+        listEl.innerHTML = dayEvents.length === 0
+          ? `<div class="text-center py-5 text-slate-400 text-xs">Nenhum compromisso para este dia.</div>`
+          : dayEvents.map(ev => renderEventCardHTML(ev, false)).join('');
+
+        const monthPrefix = state.cursorDate.slice(0, 7);
+        const monthEvents = state.events.filter(e => e.date.startsWith(monthPrefix));
+        const doneCount = monthEvents.filter(e => e.completed).length;
+
+        document.getElementById('statTotalCount').textContent = monthEvents.length;
+        document.getElementById('statPendingCount').textContent = monthEvents.length - doneCount;
+        document.getElementById('statDoneCount').textContent = doneCount;
+      }
+
+      function getMonthFinStats(ym) {
+        const txs = state.transactions.filter(t => t.date.startsWith(ym));
+        const incomes = txs.filter(t => t.type === 'income');
+        const expenses = txs.filter(t => t.type === 'expense');
+        const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const pendingExpenses = expenses.filter(t => !t.paid);
+        const pendingTotal = pendingExpenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+        return { txs, incomes, expenses, totalIncome, totalExpense, balance: totalIncome - totalExpense, pendingExpenses, pendingTotal };
+      }
+
+      function renderFinanceModule() {
+        document.getElementById('finPeriodLabel').textContent = formatMonthYear(state.finCursorMonth);
+
+        document.querySelectorAll('.fin-type-tab').forEach(btn => {
+          const active = btn.dataset.fintype === state.finTypeFilter;
+          btn.className = active
+            ? 'fin-type-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-xs transition'
+            : 'fin-type-tab px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        });
+
+        const cur = getMonthFinStats(state.finCursorMonth);
+        document.getElementById('finTotalIncome').textContent = formatBRL(cur.totalIncome);
+        document.getElementById('finIncomeSub').textContent = `${cur.incomes.length} lançamento(s)`;
+        document.getElementById('finTotalExpense').textContent = formatBRL(cur.totalExpense);
+        document.getElementById('finExpenseSub').textContent = `${cur.expenses.length} lançamento(s)`;
+
+        const balEl = document.getElementById('finBalance');
+        balEl.textContent = formatBRL(cur.balance);
+        balEl.className = `mt-2 text-xl sm:text-2xl font-bold ${cur.balance >= 0 ? 'text-indigo-700' : 'text-rose-700'}`;
+
+        document.getElementById('finPendingTotal').textContent = formatBRL(cur.pendingTotal);
+        document.getElementById('finPendingSub').textContent = `${cur.pendingExpenses.length} conta(s) a pagar`;
+
+        // Next month projection banner
+        const nextYm = shiftMonthString(state.finCursorMonth, 1);
+        const nxt = getMonthFinStats(nextYm);
+        document.getElementById('nextMonthNameLabel').textContent = formatMonthYear(nextYm);
+        document.getElementById('nextMonthDebtValue').textContent = formatBRL(nxt.totalExpense);
+        document.getElementById('nextMonthIncomeValue').textContent = formatBRL(nxt.totalIncome);
+        const freeEl = document.getElementById('nextMonthFreeValue');
+        freeEl.textContent = formatBRL(nxt.balance);
+        freeEl.className = `text-lg sm:text-xl font-bold ${nxt.balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+        // Transactions list
+        const q = state.finSearchQuery.trim().toLowerCase();
+        const visibleTxs = cur.txs
+          .filter(t => {
+            if (state.finTypeFilter === 'income' && t.type !== 'income') return false;
+            if (state.finTypeFilter === 'expense' && t.type !== 'expense') return false;
+            if (state.finTypeFilter === 'pending' && (t.type !== 'expense' || t.paid)) return false;
+            if (state.finCategoryFilter !== 'all' && t.category !== state.finCategoryFilter) return false;
+            if (q && !t.title.toLowerCase().includes(q)) return false;
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const listEl = document.getElementById('finTransactionsList');
+        if (visibleTxs.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Nenhum lançamento encontrado neste mês.</div>`;
+        } else {
+          listEl.innerHTML = visibleTxs.map(tx => {
+            const isIncome = tx.type === 'income';
+            const catLabel = FIN_CATEGORY_LABELS[tx.category] || 'Outros';
+            const statusPill = tx.paid
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Pago</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-semibold">Pendente</span>';
+
+            return `
+              <div data-tx-id="${tx.id}" class="tx-row flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <button type="button" data-tx-toggle="${tx.id}" class="tx-toggle-btn w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${tx.paid ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white hover:border-emerald-500'}" title="Alternar pago/pendente">
+                    ${tx.paid ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                  </button>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.title)}</p>
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
+                      <span>${escapeHtml(formatShortDay(tx.date))}</span>
+                      <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px]">${escapeHtml(catLabel)}</span>
+                      ${statusPill}
+                    </div>
+                  </div>
+                </div>
+                <span class="text-sm font-bold shrink-0 ${isIncome ? 'text-emerald-700' : 'text-rose-700'}">
+                  ${isIncome ? '+' : '-'} ${formatBRL(tx.amount)}
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Category breakdown
+        const catTotals = {};
+        cur.expenses.forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount || 0); });
+        const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        const breakdownEl = document.getElementById('finCategoryBreakdown');
+
+        if (sortedCats.length === 0 || cur.totalExpense === 0) {
+          breakdownEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Sem despesas registradas neste mês.</p>`;
+        } else {
+          breakdownEl.innerHTML = sortedCats.map(([cat, sum]) => {
+            const pct = Math.round((sum / cur.totalExpense) * 100);
+            const barColor = FIN_CATEGORY_COLORS[cat] || 'bg-slate-500';
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-700">${escapeHtml(FIN_CATEGORY_LABELS[cat] || cat)}</span>
+                  <span class="text-slate-600 font-medium">${formatBRL(sum)} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full rounded-full ${barColor}" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 6-Month Projection Table
+        const projBody = document.getElementById('finProjectionBody');
+        let rowsHtml = '';
+        for (let offset = 0; offset < 6; offset++) {
+          const ym = shiftMonthString(state.finCursorMonth, offset);
+          const st = getMonthFinStats(ym);
+          const ratio = st.totalIncome > 0 ? Math.min(100, Math.round((st.totalExpense / st.totalIncome) * 100)) : (st.totalExpense > 0 ? 100 : 0);
+          const barClass = ratio > 90 ? 'bg-rose-500' : ratio > 70 ? 'bg-amber-500' : 'bg-emerald-500';
+          const isCurrent = offset === 0;
+
+          rowsHtml += `
+            <tr data-proj-month="${ym}" class="proj-row cursor-pointer hover:bg-slate-50 transition ${isCurrent ? 'bg-indigo-50/40 font-medium' : ''}">
+              <td class="py-2.5 pr-3 capitalize text-slate-900 font-semibold">${escapeHtml(formatMonthYear(ym))}</td>
+              <td class="py-2.5 px-3 text-emerald-700 font-medium">${formatBRL(st.totalIncome)}</td>
+              <td class="py-2.5 px-3 text-rose-700 font-medium">${formatBRL(st.totalExpense)}</td>
+              <td class="py-2.5 px-3 font-bold ${st.balance >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${formatBRL(st.balance)}</td>
+              <td class="py-2.5 pl-3">
+                <div class="flex items-center gap-2">
+                  <div class="w-20 h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full ${barClass}" style="width: ${ratio}%"></div>
+                  </div>
+                  <span class="text-xs text-slate-600">${ratio}%</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+        projBody.innerHTML = rowsHtml;
+      }
+
+      function renderAll() {
+        renderSettingsUI();
+        renderModuleTabs();
+        renderToolbar();
+
+        const filtered = getFilteredEvents();
+        document.getElementById('monthViewContainer').classList.toggle('hidden', state.currentView !== 'month');
+        document.getElementById('weekViewContainer').classList.toggle('hidden', state.currentView !== 'week');
+        document.getElementById('listViewContainer').classList.toggle('hidden', state.currentView !== 'list');
+
+        if (state.currentView === 'month') renderMonthView(filtered);
+        if (state.currentView === 'week') renderWeekView(filtered);
+        if (state.currentView === 'list') renderListView(filtered);
+
+        renderSidePanel(filtered);
+        renderFinanceModule();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openEventModal(eventObj = null, defaultDate = state.selectedDate) {
+        const modal = document.getElementById('eventModal');
+        document.getElementById('eventFormError').classList.add('hidden');
+
+        if (eventObj) {
+          state.editingEventId = eventObj.id;
+          document.getElementById('eventModalTitle').textContent = 'Editar Compromisso';
+          document.getElementById('eventIdInput').value = eventObj.id;
+          document.getElementById('eventTitleInput').value = eventObj.title;
+          document.getElementById('eventDateInput').value = eventObj.date;
+          document.getElementById('eventAllDayInput').checked = !!eventObj.allDay;
+          document.getElementById('eventStartTimeInput').value = eventObj.startTime || '09:00';
+          document.getElementById('eventEndTimeInput').value = eventObj.endTime || '';
+          document.getElementById('eventCategoryInput').value = eventObj.category || 'lazer';
+          document.getElementById('eventLocationInput').value = eventObj.location || '';
+          document.getElementById('eventNotesInput').value = eventObj.notes || '';
+          document.getElementById('deleteEventBtn').classList.remove('hidden');
+          document.getElementById('exportSingleIcsBtn').classList.remove('hidden');
+        } else {
+          state.editingEventId = null;
+          document.getElementById('eventModalTitle').textContent = 'Novo Compromisso';
+          document.getElementById('eventForm').reset();
+          document.getElementById('eventIdInput').value = '';
+          document.getElementById('eventDateInput').value = defaultDate || TODAY_ISO;
+          document.getElementById('eventStartTimeInput').value = '09:00';
+          document.getElementById('eventEndTimeInput').value = '10:00';
+          document.getElementById('deleteEventBtn').classList.add('hidden');
+          document.getElementById('exportSingleIcsBtn').classList.add('hidden');
+        }
+
+        toggleTimeFields();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEventModal() {
+        document.getElementById('eventModal').classList.add('hidden');
+        document.getElementById('eventModal').classList.remove('flex');
+      }
+
+      function toggleTimeFields() {
+        const allDay = document.getElementById('eventAllDayInput').checked;
+        document.getElementById('timeFieldsRow').classList.toggle('opacity-40', allDay);
+        document.getElementById('eventStartTimeInput').disabled = allDay;
+        document.getElementById('eventEndTimeInput').disabled = allDay;
+      }
+
+      function openTxModal(txObj = null) {
+        const modal = document.getElementById('txModal');
+        document.getElementById('txFormError').classList.add('hidden');
+
+        if (txObj) {
+          state.editingTxId = txObj.id;
+          document.getElementById('txModalTitle').textContent = 'Editar Lançamento';
+          document.getElementById('txIdInput').value = txObj.id;
+          document.querySelector(`input[name="txType"][value="${txObj.type}"]`).checked = true;
+          document.getElementById('txTitleInput').value = txObj.title;
+          document.getElementById('txAmountInput').value = txObj.amount;
+          document.getElementById('txDateInput').value = txObj.date;
+          document.getElementById('txCategoryInput').value = txObj.category || 'outros';
+          document.getElementById('txPaidInput').checked = !!txObj.paid;
+          document.getElementById('txRecurrenceRow').classList.add('hidden');
+          document.getElementById('deleteTxBtn').classList.remove('hidden');
+        } else {
+          state.editingTxId = null;
+          document.getElementById('txModalTitle').textContent = 'Novo Lançamento';
+          document.getElementById('txForm').reset();
+          document.getElementById('txIdInput').value = '';
+          document.querySelector('input[name="txType"][value="expense"]').checked = true;
+          document.getElementById('txDateInput').value = `${state.finCursorMonth}-16`;
+          document.getElementById('txRepeatInput').value = 'single';
+          document.getElementById('txInstallmentsWrap').classList.add('hidden');
+          document.getElementById('txRecurrenceRow').classList.remove('hidden');
+          document.getElementById('txPaidInput').checked = false;
+          document.getElementById('deleteTxBtn').classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeTxModal() {
+        document.getElementById('txModal').classList.add('hidden');
+        document.getElementById('txModal').classList.remove('flex');
+      }
+
+      function formatIcsDateTime(dateIso, timeStr) {
+        const d = dateIso.replace(/-/g, '');
+        if (!timeStr) return d;
+        return `${d}T${timeStr.replace(/:/g, '')}00`;
+      }
+
+      function buildIcsContent(eventsList) {
+        const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nossa Agenda Casal//PT-BR', 'CALSCALE:GREGORIAN'];
+        eventsList.forEach(ev => {
+          lines.push('BEGIN:VEVENT');
+          lines.push(`UID:${ev.id}@nossaagenda`);
+          if (ev.allDay) {
+            lines.push(`DTSTART;VALUE=DATE:${ev.date.replace(/-/g, '')}`);
+            lines.push(`DTEND;VALUE=DATE:${addDays(ev.date, 1).replace(/-/g, '')}`);
+          } else {
+            const startTime = ev.startTime || '09:00';
+            const endTime = ev.endTime || startTime;
+            lines.push(`DTSTART:${formatIcsDateTime(ev.date, startTime)}`);
+            lines.push(`DTEND:${formatIcsDateTime(ev.date, endTime)}`);
+          }
+          lines.push(`SUMMARY:${ev.title}`);
+          if (ev.location) lines.push(`LOCATION:${ev.location}`);
+          if (ev.notes) lines.push(`DESCRIPTION:${ev.notes.replace(/\n/g, '\\n')}`);
+          lines.push('END:VEVENT');
+        });
+        lines.push('END:VCALENDAR');
+        return lines.join('\r\n');
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Resumo copiado para colar no WhatsApp!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Resumo copiado para colar no WhatsApp!');
+        } catch (e) {
+          showToast('Não foi possível copiar automaticamente.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.module-tab').forEach(btn => {
+          btn.addEventListener('click', () => { state.activeModule = btn.dataset.module; renderAll(); });
+        });
+
+        document.getElementById('prevPeriodBtn').addEventListener('click', () => {
+          const d = parseISO(state.cursorDate);
+          if (state.currentView === 'week') state.cursorDate = addDays(state.cursorDate, -7);
+          else { d.setMonth(d.getMonth() - 1); state.cursorDate = toISO(d); }
+          renderAll();
+        });
+
+        document.getElementById('nextPeriodBtn').addEventListener('click', () => {
+          const d = parseISO(state.cursorDate);
+          if (state.currentView === 'week') state.cursorDate = addDays(state.cursorDate, 7);
+          else { d.setMonth(d.getMonth() + 1); state.cursorDate = toISO(d); }
+          renderAll();
+        });
+
+        document.getElementById('todayBtn').addEventListener('click', () => {
+          state.cursorDate = TODAY_ISO;
+          state.selectedDate = TODAY_ISO;
+          renderAll();
+        });
+
+        document.querySelectorAll('.view-tab').forEach(btn => {
+          btn.addEventListener('click', () => { state.currentView = btn.dataset.view; renderAll(); });
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderAll(); });
+        document.getElementById('categoryFilter').addEventListener('change', (e) => { state.categoryFilter = e.target.value; renderAll(); });
+
+        document.getElementById('finPrevMonthBtn').addEventListener('click', () => { state.finCursorMonth = shiftMonthString(state.finCursorMonth, -1); renderAll(); });
+        document.getElementById('finNextMonthBtn').addEventListener('click', () => { state.finCursorMonth = shiftMonthString(state.finCursorMonth, 1); renderAll(); });
+        document.getElementById('finCurrentMonthBtn').addEventListener('click', () => { state.finCursorMonth = TODAY_ISO.slice(0, 7); renderAll(); });
+        document.getElementById('goNextMonthBtn').addEventListener('click', () => { state.finCursorMonth = shiftMonthString(state.finCursorMonth, 1); renderAll(); });
+
+        document.querySelectorAll('.fin-type-tab').forEach(btn => {
+          btn.addEventListener('click', () => { state.finTypeFilter = btn.dataset.fintype; renderAll(); });
+        });
+        document.getElementById('finCategoryFilter').addEventListener('change', (e) => { state.finCategoryFilter = e.target.value; renderAll(); });
+        document.getElementById('finSearchInput').addEventListener('input', (e) => { state.finSearchQuery = e.target.value; renderAll(); });
+
+        document.getElementById('txRepeatInput').addEventListener('change', (e) => {
+          document.getElementById('txInstallmentsWrap').classList.toggle('hidden', e.target.value !== 'installments');
+        });
+
+        document.addEventListener('click', (e) => {
+          const toggle = e.target.closest('.toggle-complete');
+          if (toggle) {
+            e.stopPropagation();
+            const ev = state.events.find(item => item.id === toggle.dataset.toggleId);
+            if (ev) { ev.completed = !ev.completed; saveEvents(); renderAll(); }
+            return;
+          }
+
+          const txToggle = e.target.closest('.tx-toggle-btn');
+          if (txToggle) {
+            e.stopPropagation();
+            const tx = state.transactions.find(item => item.id === txToggle.dataset.txToggle);
+            if (tx) { tx.paid = !tx.paid; saveTransactions(); renderAll(); }
+            return;
+          }
+
+          const txRow = e.target.closest('.tx-row');
+          if (txRow) {
+            e.stopPropagation();
+            const tx = state.transactions.find(item => item.id === txRow.dataset.txId);
+            if (tx) openTxModal(tx);
+            return;
+          }
+
+          const projRow = e.target.closest('.proj-row');
+          if (projRow && projRow.dataset.projMonth) {
+            state.finCursorMonth = projRow.dataset.projMonth;
+            renderAll();
+            return;
+          }
+
+          const pill = e.target.closest('.event-pill, .event-card');
+          if (pill) {
+            e.stopPropagation();
+            const ev = state.events.find(item => item.id === pill.dataset.eventId);
+            if (ev) openEventModal(ev);
+            return;
+          }
+
+          const quickAdd = e.target.closest('.quick-add-btn');
+          if (quickAdd) {
+            e.stopPropagation();
+            openEventModal(null, quickAdd.dataset.addDate);
+            return;
+          }
+
+          const dayCell = e.target.closest('.day-cell, .week-row');
+          if (dayCell && dayCell.dataset.date) {
+            state.selectedDate = dayCell.dataset.date;
+            renderAll();
+          }
+        });
+
+        document.getElementById('newEventBtn').addEventListener('click', () => openEventModal(null, state.selectedDate));
+        document.getElementById('addForSelectedDayBtn').addEventListener('click', () => openEventModal(null, state.selectedDate));
+        document.getElementById('closeEventModalBtn').addEventListener('click', closeEventModal);
+        document.getElementById('cancelEventModalBtn').addEventListener('click', closeEventModal);
+        document.getElementById('eventAllDayInput').addEventListener('change', toggleTimeFields);
+
+        document.getElementById('eventForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('eventTitleInput').value.trim();
+          const date = document.getElementById('eventDateInput').value;
+          const allDay = document.getElementById('eventAllDayInput').checked;
+          const startTime = document.getElementById('eventStartTimeInput').value;
+          const endTime = document.getElementById('eventEndTimeInput').value;
+          const errBox = document.getElementById('eventFormError');
+
+          if (!title || !date) {
+            errBox.textContent = 'Preencha pelo menos o título e a data.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          if (!allDay && endTime && startTime && endTime < startTime) {
+            errBox.textContent = 'O horário de término não pode ser anterior ao início.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+
+          const payload = {
+            id: state.editingEventId || `evt-${Date.now()}`,
+            title,
+            date,
+            allDay,
+            startTime: allDay ? '' : startTime,
+            endTime: allDay ? '' : endTime,
+            category: document.getElementById('eventCategoryInput').value,
+            location: document.getElementById('eventLocationInput').value.trim(),
+            notes: document.getElementById('eventNotesInput').value.trim(),
+            completed: false,
+            isSample: false
+          };
+
+          if (state.editingEventId) {
+            const idx = state.events.findIndex(item => item.id === state.editingEventId);
+            if (idx !== -1) { payload.completed = state.events[idx].completed; state.events[idx] = payload; }
+            showToast('Compromisso atualizado!');
+          } else {
+            state.events.push(payload);
+            showToast('Compromisso adicionado!');
+          }
+
+          state.selectedDate = date;
+          state.cursorDate = date;
+          saveEvents();
+          closeEventModal();
+          renderAll();
+        });
+
+        document.getElementById('deleteEventBtn').addEventListener('click', () => {
+          if (!state.editingEventId) return;
+          state.events = state.events.filter(item => item.id !== state.editingEventId);
+          saveEvents();
+          closeEventModal();
+          renderAll();
+          showToast('Compromisso excluído.');
+        });
+
+        document.getElementById('exportSingleIcsBtn').addEventListener('click', () => {
+          const ev = state.events.find(item => item.id === state.editingEventId);
+          if (!ev) return;
+          downloadFile(`compromisso-${ev.date}.ics`, buildIcsContent([ev]), 'text/calendar;charset=utf-8');
+          showToast('Arquivo .ics baixado!');
+        });
+
+        document.getElementById('newTxBtn').addEventListener('click', () => openTxModal(null));
+        document.getElementById('closeTxModalBtn').addEventListener('click', closeTxModal);
+        document.getElementById('cancelTxModalBtn').addEventListener('click', closeTxModal);
+
+        document.getElementById('txForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('txTitleInput').value.trim();
+          const amount = parseFloat(document.getElementById('txAmountInput').value);
+          const date = document.getElementById('txDateInput').value;
+          const type = document.querySelector('input[name="txType"]:checked').value;
+          const category = document.getElementById('txCategoryInput').value;
+          const paid = document.getElementById('txPaidInput').checked;
+          const errBox = document.getElementById('txFormError');
+
+          if (!title || !date || isNaN(amount) || amount <= 0) {
+            errBox.textContent = 'Informe descrição, valor válido e data.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+
+          if (state.editingTxId) {
+            const idx = state.transactions.findIndex(item => item.id === state.editingTxId);
+            if (idx !== -1) {
+              state.transactions[idx] = { id: state.editingTxId, type, title, amount, date, category, paid, isSample: false };
+            }
+            showToast('Lançamento atualizado!');
+          } else {
+            const repeatMode = document.getElementById('txRepeatInput').value;
+            let count = 1;
+            if (repeatMode === 'installments') {
+              count = Math.max(2, Math.min(36, parseInt(document.getElementById('txInstallmentsCount').value, 10) || 2));
+            } else if (repeatMode === 'monthly') {
+              count = 12;
+            }
+
+            const baseId = Date.now();
+            for (let i = 0; i < count; i++) {
+              const itemDate = i === 0 ? date : addMonthsToDate(date, i);
+              const itemTitle = repeatMode === 'installments' ? `${title} (${i + 1}/${count})` : title;
+              state.transactions.push({
+                id: `tx-${baseId}-${i}`,
+                type,
+                title: itemTitle,
+                amount,
+                date: itemDate,
+                category,
+                paid: i === 0 ? paid : false,
+                isSample: false
+              });
+            }
+            showToast(count > 1 ? `${count} lançamentos futuros criados!` : 'Lançamento adicionado!');
+          }
+
+          state.finCursorMonth = date.slice(0, 7);
+          saveTransactions();
+          closeTxModal();
+          renderAll();
+        });
+
+        document.getElementById('deleteTxBtn').addEventListener('click', () => {
+          if (!state.editingTxId) return;
+          state.transactions = state.transactions.filter(item => item.id !== state.editingTxId);
+          saveTransactions();
+          closeTxModal();
+          renderAll();
+          showToast('Lançamento excluído.');
+        });
+
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('settingTitleInput').value = state.settings.title;
+          document.getElementById('settingSubtitleInput').value = state.settings.subtitle;
+          document.getElementById('settingsModal').classList.remove('hidden');
+          document.getElementById('settingsModal').classList.add('flex');
+        });
+        function closeSettings() {
+          document.getElementById('settingsModal').classList.add('hidden');
+          document.getElementById('settingsModal').classList.remove('flex');
+        }
+        document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettings);
+        document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettings);
+
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.settings.title = document.getElementById('settingTitleInput').value.trim() || 'Nossa Agenda';
+          state.settings.subtitle = document.getElementById('settingSubtitleInput').value.trim() || 'Compromissos compartilhados do casal';
+          saveSettings();
+          closeSettings();
+          renderAll();
+          showToast('Personalização salva!');
+        });
+
+        document.getElementById('openSyncModalBtn').addEventListener('click', () => {
+          document.getElementById('syncModal').classList.remove('hidden');
+          document.getElementById('syncModal').classList.add('flex');
+        });
+        document.getElementById('closeSyncModalBtn').addEventListener('click', () => {
+          document.getElementById('syncModal').classList.add('hidden');
+          document.getElementById('syncModal').classList.remove('flex');
+        });
+
+        document.getElementById('exportAllIcsBtn').addEventListener('click', () => {
+          if (state.events.length === 0) { showToast('Adicione pelo menos um compromisso antes de exportar.'); return; }
+          downloadFile('nossa-agenda.ics', buildIcsContent(state.events), 'text/calendar;charset=utf-8');
+          showToast('Agenda .ics baixada!');
+        });
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const data = JSON.stringify({ settings: state.settings, events: state.events, transactions: state.transactions }, null, 2);
+          downloadFile('nossa-agenda-backup.json', data, 'application/json;charset=utf-8');
+          showToast('Backup .json exportado!');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (Array.isArray(parsed.events)) {
+                state.events = parsed.events;
+                if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+                if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+                saveEvents();
+                saveTransactions();
+                saveSettings();
+                renderAll();
+                document.getElementById('syncModal').classList.add('hidden');
+                document.getElementById('syncModal').classList.remove('flex');
+                showToast('Backup importado com sucesso!');
+              } else {
+                showToast('Arquivo inválido.');
+              }
+            } catch (err) {
+              showToast('Não foi possível ler o arquivo .json.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('whatsappShareBtn').addEventListener('click', () => {
+          if (state.activeModule === 'finance') {
+            const cur = getMonthFinStats(state.finCursorMonth);
+            const nextYm = shiftMonthString(state.finCursorMonth, 1);
+            const nxt = getMonthFinStats(nextYm);
+            const lines = [
+              `💰 *Relatório Financeiro — ${formatMonthYear(state.finCursorMonth)}*`,
+              `• Entradas: ${formatBRL(cur.totalIncome)}`,
+              `• Saídas: ${formatBRL(cur.totalExpense)}`,
+              `• Saldo do mês: ${formatBRL(cur.balance)}`,
+              '',
+              `📆 *Previsão ${formatMonthYear(nextYm)}:*`,
+              `• Dívidas já comprometidas: ${formatBRL(nxt.totalExpense)}`,
+              `• Saldo livre previsto: ${formatBRL(nxt.balance)}`
+            ];
+            if (cur.pendingExpenses.length > 0) {
+              lines.push('', '*Contas pendentes este mês:*');
+              cur.pendingExpenses.forEach(p => lines.push(`• ${p.title}: ${formatBRL(p.amount)} (${p.date.split('-').reverse().join('/')})`));
+            }
+            copyTextToClipboard(lines.join('\n'));
+            return;
+          }
+
+          const upcoming = getFilteredEvents().filter(e => e.date >= state.selectedDate && !e.completed).slice(0, 10);
+          if (upcoming.length === 0) { showToast('Sem compromissos pendentes a partir desta data.'); return; }
+          const lines = [`📅 *${state.settings.title}*`, ''];
+          upcoming.forEach(ev => {
+            const [y, m, d] = ev.date.split('-');
+            const time = ev.allDay ? 'Dia inteiro' : ev.startTime;
+            lines.push(`• *${d}/${m}* (${time}) — ${ev.title}${ev.location ? ' · ' + ev.location : ''}`);
+          });
+          copyTextToClipboard(lines.join('\n'));
+        });
+
+        document.getElementById('clearSamplesBtn').addEventListener('click', () => {
+          state.events = state.events.filter(e => !e.isSample);
+          state.transactions = state.transactions.filter(t => !t.isSample);
+          state.settings.bannerDismissed = true;
+          saveEvents();
+          saveTransactions();
+          saveSettings();
+          renderAll();
+          showToast('Exemplos removidos. Tudo pronto!');
+        });
+
+        document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+          state.settings.bannerDismissed = true;
+          saveSettings();
+          renderAll();
+        });
+      }
+
+      loadState();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
